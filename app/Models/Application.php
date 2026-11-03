@@ -1,9 +1,8 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Models;
 
+use App\Enums\ApplicationStatus;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,7 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property string $user_id
  * @property string $vacancy_id
- * @property 'pending'|'processing'|'sent'|'failed'|'requires_action' $status
+ * @property ApplicationStatus $status
  * @property string|null $channel Фактически выбранный канал: email, linkedin, website и другие.
  * @property string|null $cover_letter Сохранённое персональное сопроводительное письмо.
  * @property string|null $external_reference Подтверждение отправки во внешней системе.
@@ -48,10 +47,13 @@ class Application extends Model
         'applied_at',
     ];
 
-    protected $attributes = ['status' => 'pending'];
+    protected $attributes = [
+        'status' => ApplicationStatus::Pending->value
+    ];
 
     /** @var array<string, string> Преобразования значений атрибутов. */
     protected $casts = [
+        'status' => ApplicationStatus::class,
         'submission_started_at' => 'datetime',
         'applied_at' => 'datetime',
     ];
