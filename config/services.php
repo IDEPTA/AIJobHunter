@@ -2,6 +2,10 @@
 
 return [
 
+    'chatgpt' => [
+        'ingest_token' => env('CHATGPT_INGEST_TOKEN'),
+    ],
+
     'telegram' => [
         'bot_token' => env('TELEGRAM_BOT_TOKEN'),
         'chat_id' => env('TELEGRAM_CHAT_ID'),
