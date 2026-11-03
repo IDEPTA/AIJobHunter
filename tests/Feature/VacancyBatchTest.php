@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace Tests\Feature;
 
 use App\Models\User;
@@ -62,6 +60,17 @@ class VacancyBatchTest extends TestCase
     {
         config(['services.chatgpt.ingest_token' => null]);
         $this->postJson('/api/v1/vacancy-batches')->assertStatus(503);
+    }
+
+    public function test_unexpected_service_error_returns_a_safe_json_response(): void
+    {
+        $this->mock(\App\Services\VacancyBatchService::class, function (\Mockery\MockInterface $mock): void {
+            $mock->shouldReceive('store')->once()->andThrow(new \RuntimeException('Internal database details.'));
+        });
+
+        $this->sendBatch($this->user()->id, [$this->vacancy()])
+            ->assertStatus(500)
+            ->assertExactJson(['message' => 'Не удалось сохранить вакансии. Попробуйте позже.']);
     }
 
     public function test_valid_batch_saves_vacancy_and_personal_match_without_external_actions(): void

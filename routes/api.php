@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 use App\Http\Controllers\Api\VacancyBatchController;
 use App\Http\Middleware\AuthenticateChatGpt;
 use Illuminate\Support\Facades\Route;

@@ -1,9 +1,8 @@
 <?php
 
-declare(strict_types=1);
-
 namespace Tests\Feature;
 
+use App\Enums\ApplicationStatus;
 use App\Models\Application;
 use App\Models\DailyDigest;
 use App\Models\DailyDigestItem;
@@ -291,9 +290,21 @@ class JobHunterModelsTest extends TestCase
         $application->vacancy->delete();
     }
 
-    public function test_unknown_application_status_is_rejected_by_the_database(): void
+    public function test_application_status_is_cast_to_enum_and_stored_as_string(): void
     {
-        $this->expectException(QueryException::class);
+        $application = $this->createJobApplication();
+
+        $this->assertSame(ApplicationStatus::Pending, $application->status);
+        $application->update(['status' => ApplicationStatus::Sent]);
+
+        $this->assertSame(ApplicationStatus::Sent, $application->fresh()->status);
+        $this->assertSame('sent', $application->fresh()->toArray()['status']);
+        $this->assertDatabaseHas('applications', ['id' => $application->id, 'status' => 'sent']);
+    }
+
+    public function test_unknown_application_status_is_rejected_by_the_enum(): void
+    {
+        $this->expectException(\ValueError::class);
         $this->createJobApplication(['status' => 'invented_status']);
     }
 
