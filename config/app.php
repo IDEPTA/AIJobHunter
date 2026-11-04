@@ -2,6 +2,8 @@
 
 return [
 
+    'local_https_tunnel' => env('LOCAL_HTTPS_TUNNEL', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application Name

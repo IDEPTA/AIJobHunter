@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DeliveryStatus;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -21,7 +22,7 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property string $user_id
  * @property CarbonImmutable $digest_date Дата подборки без времени.
- * @property 'pending'|'sending'|'sent'|'failed'|'unknown' $status
+ * @property DeliveryStatus $status
  * @property string|null $error_message
  * @property Carbon|null $sent_at Время доставки всей подборки.
  * @property Carbon|null $created_at
@@ -43,10 +44,11 @@ class DailyDigest extends Model
     ];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['status' => 'pending'];
+    protected $attributes = ['status' => DeliveryStatus::Pending->value];
 
     /** @var array<string, string> Преобразования значений атрибутов. */
     protected $casts = [
+        'status' => DeliveryStatus::class,
         'digest_date' => 'immutable_date:Y-m-d',
         'sent_at' => 'datetime',
     ];

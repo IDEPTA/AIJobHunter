@@ -98,7 +98,7 @@ class JobHunterModelsTest extends TestCase
 
     public function test_uuid_migration_preserves_existing_users_and_session_links(): void
     {
-        $this->artisan('migrate:rollback', ['--step' => 7, '--force' => true])->assertSuccessful();
+        $this->artisan('migrate:rollback', ['--step' => count(glob(database_path('migrations/*.php'))) - 3, '--force' => true])->assertSuccessful();
 
         \Illuminate\Support\Facades\DB::table('users')->insert([
             'id' => 7, 'name' => 'Existing User', 'email' => 'existing@example.com', 'password' => 'existing-hash',
@@ -114,7 +114,7 @@ class JobHunterModelsTest extends TestCase
         $this->assertSame('Existing User', $user->name);
         $this->assertDatabaseHas('sessions', ['id' => 'existing-session', 'user_id' => $user->id, 'payload' => 'session-payload']);
 
-        $this->artisan('migrate:rollback', ['--step' => 7, '--force' => true])->assertSuccessful();
+        $this->artisan('migrate:rollback', ['--step' => count(glob(database_path('migrations/*.php'))) - 3, '--force' => true])->assertSuccessful();
         $numericId = \Illuminate\Support\Facades\DB::table('users')->where('email', 'existing@example.com')->value('id');
         $this->assertIsInt($numericId);
         $this->assertDatabaseHas('sessions', ['id' => 'existing-session', 'user_id' => $numericId]);
@@ -310,7 +310,7 @@ class JobHunterModelsTest extends TestCase
 
     public function test_new_migrations_can_be_rolled_back_on_an_empty_database(): void
     {
-        $this->artisan('migrate:rollback', ['--step' => 7, '--force' => true])->assertSuccessful();
+        $this->artisan('migrate:rollback', ['--step' => count(glob(database_path('migrations/*.php'))) - 3, '--force' => true])->assertSuccessful();
 
         $this->assertTrue(Schema::hasTable('users'));
         $this->assertFalse(Schema::hasColumn('users', 'telegram_user_id'));

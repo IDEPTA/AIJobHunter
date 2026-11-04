@@ -7,6 +7,7 @@ return [
     ],
 
     'telegram' => [
+        'digest_limit' => 10,
         'bot_token' => env('TELEGRAM_BOT_TOKEN'),
         'chat_id' => env('TELEGRAM_CHAT_ID'),
         'ca_bundle' => env('TELEGRAM_CA_BUNDLE'),

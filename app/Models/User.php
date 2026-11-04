@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Laravel\Passport\Contracts\OAuthenticatable;
+use Laravel\Passport\HasApiTokens;
 
 /**
  * Пользователь Telegram, его профиль кандидата и настройки подборок.
@@ -33,8 +35,9 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, Application> $applications
  * @property-read Collection<int, DailyDigest> $dailyDigests
  */
-class User extends Authenticatable
+class User extends Authenticatable implements OAuthenticatable
 {
+    use HasApiTokens;
     use HasUuids;
     use Notifiable;
 
