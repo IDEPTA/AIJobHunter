@@ -13,12 +13,16 @@ use Illuminate\Validation\ValidationException;
 /** Сохранить общие вакансии и персональные оценки одним атомарным импортом. */
 class VacancyBatchService
 {
+    public function __construct(private TelegramDigestService $digests)
+    {
+    }
+
     /**
      * При повторной доставке записи не дублируются.
      * Общие сведения существующей вакансии не перезаписываются чужой подборкой.
      *
      * @param list<array<string, mixed>> $vacancies Проверенные входные данные.
-     * @return array{processed: int, created: int, existing: int, items: list<array{vacancy_id: string, match_id: string}>}
+     * @return array{processed: int, created: int, existing: int, items: list<array{vacancy_id: string, match_id: string}>, delivery: array<string, mixed>}
      */
     public function store(User $user, array $vacancies): array
     {
@@ -42,6 +46,8 @@ class VacancyBatchService
 
                 $result['items'][] = ['vacancy_id' => $vacancy->id, 'match_id' => $match->id];
             }
+
+            $result['delivery'] = $this->digests->queueFor($user, array_column($result['items'], 'vacancy_id'));
 
             return $result;
         }, 3);
