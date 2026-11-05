@@ -13,7 +13,10 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /** Проверяем схему SQLite, связи моделей и ограничения, важные для нескольких пользователей. */
@@ -39,7 +42,7 @@ class JobHunterModelsTest extends TestCase
     /** Создать вакансию с уникальным внешним идентификатором. */
     private function createVacancy(array $attributes = []): Vacancy
     {
-        $id = (string) \Illuminate\Support\Str::uuid7();
+        $id = (string) Str::uuid7();
 
         return Vacancy::create(array_replace([
             'source' => 'demo', 'external_id' => $id, 'company' => 'Test Company',
@@ -91,7 +94,7 @@ class JobHunterModelsTest extends TestCase
     public function test_all_models_generate_uuid_primary_keys(): void
     {
         foreach ([$this->createUser(), $this->createVacancy(), $this->createMatch(), $this->createJobApplication(), $this->createDigest(), $this->createItem()] as $model) {
-            $this->assertTrue(\Illuminate\Support\Str::isUuid($model->id));
+            $this->assertTrue(Str::isUuid($model->id));
             $this->assertFalse($model->getIncrementing());
         }
     }
@@ -100,24 +103,45 @@ class JobHunterModelsTest extends TestCase
     {
         $this->artisan('migrate:rollback', ['--step' => count(glob(database_path('migrations/*.php'))) - 3, '--force' => true])->assertSuccessful();
 
-        \Illuminate\Support\Facades\DB::table('users')->insert([
+        DB::table('users')->insert([
             'id' => 7, 'name' => 'Existing User', 'email' => 'existing@example.com', 'password' => 'existing-hash',
         ]);
-        \Illuminate\Support\Facades\DB::table('sessions')->insert([
+        DB::table('users')->insert([
+            'id' => 42, 'name' => 'Another User', 'email' => 'another@example.com', 'password' => 'another-hash',
+        ]);
+        DB::table('sessions')->insert([
             'id' => 'existing-session', 'user_id' => 7, 'payload' => 'session-payload', 'last_activity' => time(),
+        ]);
+        DB::table('sessions')->insert([
+            ['id' => 'another-session', 'user_id' => 42, 'payload' => 'another-payload', 'last_activity' => time()],
+            ['id' => 'guest-session', 'user_id' => null, 'payload' => 'guest-payload', 'last_activity' => time()],
         ]);
 
         $this->artisan('migrate', ['--force' => true])->assertSuccessful();
 
         $user = User::where('email', 'existing@example.com')->firstOrFail();
-        $this->assertTrue(\Illuminate\Support\Str::isUuid($user->id));
+        $this->assertTrue(Str::isUuid($user->id));
         $this->assertSame('Existing User', $user->name);
         $this->assertDatabaseHas('sessions', ['id' => 'existing-session', 'user_id' => $user->id, 'payload' => 'session-payload']);
+        $otherUser = User::where('email', 'another@example.com')->firstOrFail();
+        $this->assertTrue(Str::isUuid($otherUser->id));
+        $this->assertNotSame($user->id, $otherUser->id);
+        $this->assertDatabaseHas('sessions', ['id' => 'another-session', 'user_id' => $otherUser->id]);
+        $this->assertDatabaseHas('sessions', ['id' => 'guest-session', 'user_id' => null]);
 
         $this->artisan('migrate:rollback', ['--step' => count(glob(database_path('migrations/*.php'))) - 3, '--force' => true])->assertSuccessful();
-        $numericId = \Illuminate\Support\Facades\DB::table('users')->where('email', 'existing@example.com')->value('id');
+        $numericId = DB::table('users')->where('email', 'existing@example.com')->value('id');
         $this->assertIsInt($numericId);
         $this->assertDatabaseHas('sessions', ['id' => 'existing-session', 'user_id' => $numericId]);
+        $otherNumericId = DB::table('users')->where('email', 'another@example.com')->value('id');
+        $this->assertIsInt($otherNumericId);
+        $this->assertNotSame($numericId, $otherNumericId);
+        $this->assertDatabaseHas('sessions', ['id' => 'another-session', 'user_id' => $otherNumericId]);
+        $this->assertDatabaseHas('sessions', ['id' => 'guest-session', 'user_id' => null]);
+        $newNumericId = DB::table('users')->insertGetId([
+            'name' => 'New User', 'email' => 'new@example.com', 'password' => 'new-hash',
+        ]);
+        $this->assertGreaterThan(max($numericId, $otherNumericId), $newNumericId);
 
         $this->artisan('migrate', ['--force' => true])->assertSuccessful();
     }
@@ -164,7 +188,7 @@ class JobHunterModelsTest extends TestCase
         $this->assertFalse($vacancy->salary['gross']);
         $this->assertSame('RUB', $vacancy->salary['currency']);
         $this->assertSame('website', $vacancy->application_methods[0]['channel']);
-        $this->assertInstanceOf(\Illuminate\Support\Carbon::class, $vacancy->discovered_at);
+        $this->assertInstanceOf(Carbon::class, $vacancy->discovered_at);
     }
 
     public function test_source_and_external_id_cannot_be_imported_twice(): void
